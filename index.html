@@ -130,7 +130,6 @@
             width: 80%;
         }
 
-        /* Image Frame - Đã điều chỉnh để resize đúng tỉ lệ */
         .image-frame {
             width: 95%;
             height: 420px;
@@ -148,7 +147,7 @@
         .image-frame img { 
             max-width: 100%; 
             max-height: 100%; 
-            object-fit: contain; /* Đảm bảo hình ảnh không bị méo hoặc mất chi tiết */
+            object-fit: contain; 
             display: block;
         }
 
@@ -161,7 +160,6 @@
             min-height: 40px;
         }
 
-        /* Liễn (Bên phải) */
         .lien-container {
             width: 220px;
             height: 85%;
@@ -197,7 +195,6 @@
             padding-bottom: 20px;
         }
 
-        /* Thẻ từ */
         .word-tile {
             background-color: #FFF9C4;
             color: #E53935;
@@ -220,7 +217,6 @@
         .word-tile:hover { transform: scale(1.05); }
         .word-tile.used { opacity: 0.3; pointer-events: none; }
 
-        /* Thẻ từ trong ô trả lời */
         .answer-tile {
             background-color: #E53935;
             color: #fff;
@@ -237,7 +233,6 @@
             to { transform: scale(1); opacity: 1; }
         }
 
-        /* Nút bấm */
         .action-buttons {
             margin-top: auto;
             display: flex;
@@ -282,6 +277,7 @@
             display: none; 
             font-size: 18px;
             box-shadow: 0 4px 0 #388E3C;
+            text-align: center;
         }
 
         .lantern {
@@ -294,7 +290,6 @@
             z-index: 3;
         }
 
-        /* Phản hồi */
         #feedback {
             position: absolute;
             top: 20px;
@@ -309,6 +304,10 @@
     </style>
 </head>
 <body>
+
+<!-- Hiệu ứng âm thanh -->
+<audio id="soundCorrect" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+<audio id="soundWrong" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
 
 <div class="slide-container">
     <i class="fa-solid fa-flower blossom" style="top: 20px; left: 20px; font-size: 40px;"></i>
@@ -357,50 +356,51 @@
 </div>
 
 <script>
+    // Dữ liệu từ vựng với DẤU CHẤM ở từ cuối câu
     const gameData = {
         2: [
             { 
-                words: ["Happy", "New", "Year"], 
-                answer: "Happy New Year", 
+                words: ["Happy", "New", "Year."], 
+                answer: "Happy New Year.", 
                 img: "https://www.dbackdrop.com/cdn/shop/files/MRR10-10.jpg?v=1760083595&width=800" 
             },
             { 
-                words: ["red", "lucky", "envelope"], 
-                answer: "red lucky envelope", 
+                words: ["red", "lucky", "envelope."], 
+                answer: "red lucky envelope.", 
                 img: "https://images-na.ssl-images-amazon.com/images/I/81IPhYKwNcL.jpg" 
             }
         ],
         3: [
             { 
-                words: ["We", "have", "Tet", "in", "February"], 
-                answer: "We have Tet in February", 
+                words: ["We", "have", "Tet", "in", "February."], 
+                answer: "We have Tet in February.", 
                 img: "https://hoangthanhthanglong.vn/en/wp-content/uploads/sites/2/2024/11/phongtucngaytet01.jpg" 
             },
             { 
-                words: ["I", "like", "Tet", "holiday"], 
-                answer: "I like Tet holiday", 
+                words: ["I", "like", "Tet", "holiday."], 
+                answer: "I like Tet holiday.", 
                 img: "https://nativex.edu.vn/wp-content/uploads/2024/12/unnamed-11.png" 
             }
         ],
         4: [
             { 
-                words: ["My", "family", "celebrates", "Tet", "together"], 
-                answer: "My family celebrates Tet together", 
+                words: ["My", "family", "celebrates", "Tet", "together."], 
+                answer: "My family celebrates Tet together.", 
                 img: "https://www.mykingdom.com.vn/cdn/shop/articles/mykingdom-phong-tuc-ngay-tet-nguyen-dan.jpg?v=1686027390" 
             },
             { 
-                words: ["We", "clean", "the", "house", "before", "Tet"], 
-                answer: "We clean the house before Tet", 
+                words: ["We", "clean", "the", "house", "before", "Tet."], 
+                answer: "We clean the house before Tet.", 
                 img: "https://static-images.vnncdn.net/files/publish/2024/2/3/anh-1-2-598.jpg?width=0&s=w3enM-q-frYRz_1h71pn4g" 
             },
             { 
-                words: ["Children", "get", "lucky", "money", "at", "Tet"], 
-                answer: "Children get lucky money at Tet", 
+                words: ["Children", "get", "lucky", "money", "at", "Tet."], 
+                answer: "Children get lucky money at Tet.", 
                 img: "https://vstatic.vietnam.vn/vietnam/resource/IMAGE/2025/1/19/569620b03bef43ddaf5a190dc76beb86" 
             },
             { 
-                words: ["People", "decorate", "homes", "for", "Tet"], 
-                answer: "People decorate homes for Tet", 
+                words: ["People", "decorate", "homes", "for", "Tet."], 
+                answer: "People decorate homes for Tet.", 
                 img: "https://www.goaupair.com/wp-content/uploads/2025/04/Tet-Vietnamese-New-Year-1024x683.webp" 
             }
         ]
@@ -410,9 +410,11 @@
     let currentIndex = 0;
     let userSentence = [];
 
+    const correctAudio = document.getElementById('soundCorrect');
+    const wrongAudio = document.getElementById('soundWrong');
+
     function initGame() {
         const q = gameData[currentGrade][currentIndex];
-        // Shuffle words
         const scrambled = [...q.words].sort(() => Math.random() - 0.5);
         
         const stack = document.getElementById('tilesStack');
@@ -465,10 +467,18 @@
         const userStr = userSentence.join(" ");
         
         if (userStr.toLowerCase() === q.answer.toLowerCase()) {
+            // Phát âm thanh ĐÚNG
+            correctAudio.currentTime = 0;
+            correctAudio.play();
+            
             showFeedback("EXCELLENT! 🎉", "#4CAF50");
             document.getElementById('sentenceLabel').innerText = q.answer;
             document.getElementById('nextBtn').style.display = 'block';
         } else {
+            // Phát âm thanh SAI
+            wrongAudio.currentTime = 0;
+            wrongAudio.play();
+            
             showFeedback("Try again! ❌", "#E53935");
         }
     }
@@ -480,7 +490,6 @@
         fb.style.color = "white";
         fb.style.display = "block";
         
-        // Auto hide after 2 seconds if wrong
         if (text.includes("Try")) {
             setTimeout(hideFeedback, 2000);
         }
